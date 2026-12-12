@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "data"))
 from candidate_packet import price_summary
 from market_summary import reduce_market
+from pagination import record_cursor
 from settings import load_settings
 
 
@@ -36,6 +37,7 @@ def fetch_bars(settings):
         "APCA-API-SECRET-KEY": settings["ALPACA_SECRET_KEY"],
     }
     collected = {symbol: [] for symbol in SYMBOLS}
+    seen_tokens = set()
     while True:
         response = requests.get(API_URL, params=params, headers=headers, timeout=60)
         response.raise_for_status()
@@ -45,6 +47,7 @@ def fetch_bars(settings):
         token = page.get("next_page_token")
         if not token:
             return collected
+        record_cursor(seen_tokens, token)
         params["page_token"] = token
 
 

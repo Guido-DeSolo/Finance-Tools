@@ -4,6 +4,7 @@ import time
 
 import psycopg
 import requests
+from pagination import record_cursor
 from settings import load_settings
 
 
@@ -36,6 +37,7 @@ def fetch_news(symbols, start=None, end=None):
 
     articles = []
 
+    seen_tokens = set()
     while True:
         response = requests.get(
             API_URL,
@@ -66,6 +68,7 @@ def fetch_news(symbols, start=None, end=None):
         if not token:
             break
 
+        record_cursor(seen_tokens, token)
         params["page_token"] = token
 
     return articles

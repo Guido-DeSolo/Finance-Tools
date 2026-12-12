@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import psycopg
 import requests
+from pagination import record_cursor
 from settings import load_settings
 
 
@@ -51,6 +52,7 @@ def fetch_bars(symbol, start, end):
 
     bars = []
 
+    seen_tokens = set()
     while True:
         response = requests.get(
             url,
@@ -81,6 +83,7 @@ def fetch_bars(symbol, start, end):
         if not token:
             break
 
+        record_cursor(seen_tokens, token)
         params["page_token"] = token
 
     return bars

@@ -7,11 +7,15 @@ import argparse
 import json
 import os
 import sqlite3
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from df_fintech_term.api import AlpacaClient
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data"))
+from pagination import record_cursor
 
 
 def ensure_schema(db: sqlite3.Connection) -> None:
@@ -85,6 +89,7 @@ def analyze(db: sqlite3.Connection, tolerance_seconds: int = 60) -> dict[str, An
 def fetch_all_fills(client: AlpacaClient, after: str | None, until: str | None) -> list[dict[str, Any]]:
     result = []
     token = None
+    seen_tokens = set()
     while True:
         page = client.account_activities(category="trade_activity", after=after, until=until,
                                          direction="asc", page_size=100, page_token=token)
@@ -96,6 +101,7 @@ def fetch_all_fills(client: AlpacaClient, after: str | None, until: str | None) 
         token = page[-1].get("id")
         if not token:
             break
+        record_cursor(seen_tokens, token)
     return result
 
 
