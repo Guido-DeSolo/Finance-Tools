@@ -5,6 +5,7 @@ from datetime import date
 
 import psycopg
 import requests
+from pagination import PaginationError, record_cursor
 from settings import load_settings
 
 
@@ -69,6 +70,7 @@ def fetch_batch(symbols):
 
     backoff = 1
 
+    seen_tokens = set()
     while True:
         r = requests.get(
             API_URL,
@@ -122,6 +124,7 @@ def fetch_batch(symbols):
         if not token:
             break
 
+        record_cursor(seen_tokens, token)
         params["page_token"] = token
 
         time.sleep(REQUEST_DELAY)
@@ -242,6 +245,8 @@ def main():
                 f"Stored {stored:,} bars."
             )
 
+        except PaginationError:
+            raise
         except Exception as e:
             print(
                 f"ERROR in batch "
